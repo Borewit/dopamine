@@ -1,3 +1,5 @@
+import { MetadataReadOptions } from '../../../../main/metadata/music-metadata-adapter';
+
 export interface IFileMetadata {
     path: string;
     bitRate: number;
@@ -27,5 +29,5 @@ export interface IFileMetadata {
     replayGainAlbumPeak: number;
 
     save(): Promise<void>;
-    loadAsync(): Promise<void>;
+    loadAsync(options?: MetadataReadOptions): Promise<void>;
 }

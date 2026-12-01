@@ -67,7 +67,7 @@ export class TrackFiller {
             );
             track.albumKey2 = this.albumKeyGenerator.generateAlbumKey2(fileMetadata.album);
             track.albumKey3 = this.albumKeyGenerator.generateAlbumKey3(this.fileAccess.getDirectoryPath(track.path));
-            
+
             track.artistsKey = this.artistsKeyGenerator.generateArtistsKey(track.artists);
 
             track.replayGainTrackGain = this.trackFieldCreator.createNumberField(fileMetadata.replayGainTrackGain);
@@ -126,7 +126,10 @@ export class TrackFiller {
 
     public async addReplayGainMetadataToTrackAsync(track: Track): Promise<Track> {
         try {
-            const fileMetadata: IFileMetadata = await this.fileMetadataFactory.createAsync(track.path);
+            const fileMetadata: IFileMetadata = await this.fileMetadataFactory.createAsync(track.path, {
+                duration: false,
+                skipCovers: true,
+            });
 
             track.replayGainTrackGain = this.trackFieldCreator.createNumberField(fileMetadata.replayGainTrackGain);
             track.replayGainTrackPeak = this.trackFieldCreator.createNumberField(fileMetadata.replayGainTrackPeak);

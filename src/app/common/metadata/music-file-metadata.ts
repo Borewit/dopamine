@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'util';
-import { MetadataPatch, readMetadata, updateFile } from '../../../../main/metadata/music-metadata-adapter';
+import { MetadataPatch, MetadataReadOptions, readMetadata, updateFile } from '../../../../main/metadata/music-metadata-adapter';
 import { IFileMetadata } from './i-file-metadata';
 
 export class MusicFileMetadata implements IFileMetadata {
@@ -84,8 +84,8 @@ export class MusicFileMetadata implements IFileMetadata {
         this.ratingHasChanged = false;
     }
 
-    public async loadAsync(): Promise<void> {
-        const metadata = await readMetadata(this.path);
+    public async loadAsync(options?: MetadataReadOptions): Promise<void> {
+        const metadata = await readMetadata(this.path, options);
         const { rating, ...fields } = metadata;
         Object.assign(this, fields);
         this.savedFields = this.editableFields();

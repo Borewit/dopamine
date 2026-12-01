@@ -92,7 +92,7 @@ export class AlbumArtworkAdder {
         let albumArtwork: Buffer | undefined;
 
         try {
-            const fileMetadata: IFileMetadata = await this.fileMetadataFactory.createAsync(track.path);
+            const fileMetadata: IFileMetadata = await this.fileMetadataFactory.createAsync(track.path, { duration: false });
             albumArtwork = await this.albumArtworkGetter.getAlbumArtworkAsync(fileMetadata, true);
         } catch (e: unknown) {
             this.logger.error(e, `Could not create file metadata for path='${track.path}'`, 'AlbumArtworkAdder', 'addAlbumArtworkAsync');

@@ -46,13 +46,14 @@ exports.updateFile = async (path, patch, rating) => {
 
 const { RatingConverter } = require('../background-work/indexing/rating-converter');
 const owner = 'Windows Media Player 9 Series';
-async function parse(path) {
+async function parse(path, options) {
     const { parseFile } = await loadEsm('music-metadata');
-    return parseFile(path, { duration: true });
+    // Keep accurate durations by default; tag-only consumers can opt out of a full audio scan.
+    return parseFile(path, { duration: true, ...options });
 }
 const number = (value) => (Number.isFinite(value) ? value : 0);
-exports.readMetadata = async (path) => {
-    const { common: c, format: f, native } = await parse(path);
+exports.readMetadata = async (path, options) => {
+    const { common: c, format: f, native } = await parse(path, options);
     const frames = Object.entries(native)
         .filter(([key]) => key.startsWith('ID3v2'))
         .flatMap(([, tags]) => tags.filter((tag) => tag.id === 'POPM').map((tag) => tag.value));

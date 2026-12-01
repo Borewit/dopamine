@@ -49,4 +49,11 @@ export interface FileMetadata {
     replayGainAlbumGain: number;
     replayGainAlbumPeak: number;
 }
-export function readMetadata(path: string): Promise<FileMetadata>;
+/** Parsing choices for consumers that do not need duration analysis or artwork. */
+export interface MetadataReadOptions {
+    /** Defaults to true. Disable only when the consumer does not use duration. */
+    duration?: boolean;
+    /** Defaults to false. Skip artwork when the consumer only uses textual/technical metadata. */
+    skipCovers?: boolean;
+}
+export function readMetadata(path: string, options?: MetadataReadOptions): Promise<FileMetadata>;

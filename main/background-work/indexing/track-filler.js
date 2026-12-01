@@ -92,7 +92,7 @@ class TrackFiller {
 
     async addReplayGainMetadataToTrack(track) {
         try {
-            const fileMetadata = await this.fileMetadataFactory.create(track.path);
+            const fileMetadata = await this.fileMetadataFactory.create(track.path, { duration: false });
 
             track.replayGainTrackGain = this.trackFieldCreator.createNumberField(fileMetadata.replayGainTrackGain);
             track.replayGainTrackPeak = this.trackFieldCreator.createNumberField(fileMetadata.replayGainTrackPeak);

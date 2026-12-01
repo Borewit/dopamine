@@ -87,7 +87,7 @@ test('editor round-trips tags, artwork and all UI ratings without changing audio
     assert.equal(metadata.durationInMilliseconds, 1000);
     assert.equal(metadata.sampleRate, 8000);
     assert.equal(metadata.bitRate, 128);
-    assert.deepEqual(await new FileMetadataFactory().create(file), metadata);
+    assert.deepEqual(await new FileMetadataFactory().create(file), { ...metadata, picture: undefined });
     for (let rating = 0; rating <= 10; rating++) {
         await updateFile(file, {}, rating);
         assert.equal((await readMetadata(file)).rating, rating);
@@ -156,6 +156,52 @@ test('legacy ID3 upgrades to v2.4 while preserving audio', async (t) => {
 
 require('ts-node').register({ transpileOnly: true, compilerOptions: { module: 'commonjs' } });
 const { MusicFileMetadata } = require('../src/app/common/metadata/music-file-metadata');
+
+test('tag-only reads skip VBR duration analysis while indexing keeps duration and artwork remains available', async (t) => {
+    // Alternate MPEG-1 Layer III bitrates without a Xing/Info header: duration requires frame counting.
+    const frames = Array.from({ length: 100 }, (_, index) => {
+        const frame = Buffer.alloc(index % 2 === 0 ? 417 : 626);
+        frame.set([0xff, 0xfb, index % 2 === 0 ? 0x90 : 0xb0, 0]);
+        return frame;
+    });
+    const file = await fixture(t, Buffer.concat(frames), 'vbr.mp3');
+    const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3ioAAAAASUVORK5CYII=', 'base64');
+    const editor = await import('music-metadata');
+    await editor.updateFile(file, {
+        title: 'VBR track',
+        lyrics: 'Existing lyrics',
+        replayGainTrackGain: '-6.20 dB',
+        picture: [{ data: picture, type: 'Cover (front)', format: 'image/png' }],
+    });
+
+    const full = await readMetadata(file);
+    assert.ok(Math.abs(full.durationInMilliseconds - (100 * 1152 * 1000) / 44100) < 0.001);
+    assert.deepEqual(full.picture, picture);
+    assert.deepEqual(await new FileMetadataFactory().create(file), { ...full, picture: undefined });
+
+    const tags = await readMetadata(file, { duration: false, skipCovers: true });
+    assert.equal(tags.durationInMilliseconds, 0);
+    assert.equal(tags.picture, undefined);
+    assert.equal(tags.title, full.title);
+    assert.equal(tags.lyrics, full.lyrics);
+    assert.equal(tags.replayGainTrackGain, full.replayGainTrackGain);
+
+    const artwork = await readMetadata(file, { duration: false });
+    assert.equal(artwork.durationInMilliseconds, 0);
+    assert.deepEqual(artwork.picture, picture);
+    // The duration opt-out must not affect subsequent full reads.
+    assert.deepEqual(await readMetadata(file), full);
+
+    const foreground = new MusicFileMetadata(file);
+    await foreground.loadAsync({ duration: false, skipCovers: true });
+    foreground.title = 'Edited title';
+    await foreground.save();
+    const edited = await readMetadata(file);
+    assert.equal(edited.title, 'Edited title');
+    assert.equal(edited.durationInMilliseconds, full.durationInMilliseconds);
+    assert.deepEqual(edited.picture, picture);
+    assert.equal(edited.lyrics, full.lyrics);
+});
 
 test('foreground edits preserve display-only credits and update artist lists and credits together', async (t) => {
     const file = await fixture(t);
